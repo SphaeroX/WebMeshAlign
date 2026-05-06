@@ -6,6 +6,8 @@ let axesHelper;
 let gridHelperXY, gridHelperXZ, gridHelperYZ;
 let manualPosition = { x: 0, y: 0, z: 0 };
 let manualRotation = { x: 0, y: 0, z: 0 };
+let alignmentRotation = { x: 0, y: 0, z: 0 };
+let alignmentPosition = { x: 0, y: 0, z: 0 };
 let fittedAxes = { x: null, y: null, z: null };
 let material = new THREE.MeshPhongMaterial({ color: 0x00aaff, specular: 0x111111, shininess: 30 });
 
@@ -236,7 +238,6 @@ function loadMesh(event) {
             updateAxesAndGrids(size);
             
             resetSelection();
-            resetTransform();
             document.getElementById('axisSelection').style.display = 'block';
             document.getElementById('exportSection').style.display = 'none';
             document.getElementById('transformSection').style.display = 'block';
@@ -355,21 +356,29 @@ function alignMesh() {
     const rotationMatrix = new THREE.Matrix4().makeBasis(xDir, yCorrected, zDir);
     const invRotation = new THREE.Matrix4().copy(rotationMatrix).invert();
 
-    mesh.applyMatrix4(invRotation);
+    const euler = new THREE.Euler().setFromRotationMatrix(invRotation);
+    alignmentRotation.x = euler.x;
+    alignmentRotation.y = euler.y;
+    alignmentRotation.z = euler.z;
+    alignmentPosition.x = 0;
+    alignmentPosition.y = 0;
+    alignmentPosition.z = 0;
 
     mesh.material = new THREE.MeshPhongMaterial({ color: 0x00aaff, specular: 0x111111, shininess: 30 });
     if (!scene.children.includes(mesh)) scene.add(mesh);
-    
+
     document.getElementById('exportSection').style.display = 'block';
     document.getElementById('transformSection').style.display = 'block';
     statusEl.textContent = 'Mesh ausgerichtet! Du kannst es nun exportieren oder transformieren.';
-    
+
     pointMeshes.x.forEach(m => scene.remove(m));
     pointMeshes.y.forEach(m => scene.remove(m));
     pointMeshes.z.forEach(m => scene.remove(m));
     points = { x: [], y: [], z: [] };
     pointMeshes = { x: [], y: [], z: [] };
     updatePointDisplay();
+
+    resetTransform();
 }
 
 function resetTransform() {
@@ -389,12 +398,23 @@ function resetTransform() {
 function applyTransform() {
     if (!mesh) return;
 
-    mesh.position.set(manualPosition.x, manualPosition.y, manualPosition.z);
-    mesh.rotation.set(
-        THREE.MathUtils.degToRad(manualRotation.x),
-        THREE.MathUtils.degToRad(manualRotation.y),
-        THREE.MathUtils.degToRad(manualRotation.z)
+    mesh.position.set(
+        alignmentPosition.x + manualPosition.x,
+        alignmentPosition.y + manualPosition.y,
+        alignmentPosition.z + manualPosition.z
     );
+
+    const alignmentQuat = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(alignmentRotation.x, alignmentRotation.y, alignmentRotation.z)
+    );
+    const manualQuat = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(
+            THREE.MathUtils.degToRad(manualRotation.x),
+            THREE.MathUtils.degToRad(manualRotation.y),
+            THREE.MathUtils.degToRad(manualRotation.z)
+        )
+    );
+    mesh.quaternion.copy(alignmentQuat).multiply(manualQuat);
 }
 
 function resetSelection() {
@@ -415,6 +435,14 @@ function resetSelection() {
     doneZBtn.style.display = 'none';
     document.getElementById('transformSection').style.display = 'none';
     statusEl.textContent = 'Auswahl zurückgesetzt. Wähle neue Punkte.';
+
+    alignmentRotation.x = 0;
+    alignmentRotation.y = 0;
+    alignmentRotation.z = 0;
+    alignmentPosition.x = 0;
+    alignmentPosition.y = 0;
+    alignmentPosition.z = 0;
+    resetTransform();
 }
 
 function exportMesh() {
