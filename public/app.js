@@ -4,10 +4,10 @@ let currentMode = null;
 let pointMeshes = { x: [], y: [] };
 let axesHelper;
 let gridHelperXY, gridHelperXZ, gridHelperYZ;
-let manualPosition = { x: 0, y: 0 };
-let manualRotation = { x: 0, y: 0 };
-let alignmentRotation = { x: 0, y: 0 };
-let alignmentPosition = { x: 0, y: 0 };
+let manualPosition = { x: 0, y: 0, z: 0 };
+let manualRotation = { x: 0, y: 0, z: 0 };
+let alignmentRotation = { x: 0, y: 0, z: 0 };
+let alignmentPosition = { x: 0, y: 0, z: 0 };
 let fittedAxes = { x: null, y: null };
 let material = new THREE.MeshPhongMaterial({ color: 0x00aaff, specular: 0x111111, shininess: 30 });
 
@@ -220,14 +220,16 @@ function loadMesh(event) {
             if (mesh) scene.remove(mesh);
             mesh = new THREE.Mesh(geometry, material);
             
-            centerMesh(mesh);
-            scene.add(mesh);
-            
-            const box = new THREE.Box3().setFromObject(mesh);
-            const size = box.getSize(new THREE.Vector3()).length();
-            updateAxesAndGrids(size);
-            
-            resetSelection();
+    centerMesh(mesh);
+    scene.add(mesh);
+
+    const box = new THREE.Box3().setFromObject(mesh);
+    const size = box.getSize(new THREE.Vector3()).length();
+    updateAxesAndGrids(size);
+
+    frameCameraToObject(mesh, size);
+
+    resetSelection();
             document.getElementById('axisSelection').style.display = 'block';
             document.getElementById('exportSection').style.display = 'none';
             document.getElementById('transformSection').style.display = 'block';
@@ -265,6 +267,23 @@ function centerMesh(m) {
     const geometry = m.geometry;
     geometry.center();
     m.position.set(0, 0, 0);
+}
+
+function frameCameraToObject(mesh, size) {
+    const box = new THREE.Box3().setFromObject(mesh);
+    const center = box.getCenter(new THREE.Vector3());
+    const sizeVec = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(sizeVec.x, sizeVec.y, sizeVec.z);
+    const fov = camera.fov * (Math.PI / 180);
+    let cameraDistance = Math.abs(maxDim / Math.sin(fov / 2));
+
+    if (cameraDistance < 5) cameraDistance = 5;
+
+    camera.position.set(center.x + cameraDistance * 0.5, center.y + cameraDistance * 0.5, center.z + cameraDistance * 0.5);
+    camera.lookAt(center);
+    camera.updateProjectionMatrix();
+    controls.target.copy(center);
+    controls.update();
 }
 
 function updateAxesAndGrids(size) {
@@ -369,9 +388,9 @@ function alignMesh() {
 }
 
 function resetTransform() {
-    manualPosition = { x: 0, y: 0 };
-    manualRotation = { x: 0, y: 0 };
-    ['posXVal', 'posYVal', 'rotXVal', 'rotYVal'].forEach(id => {
+    manualPosition = { x: 0, y: 0, z: 0 };
+    manualRotation = { x: 0, y: 0, z: 0 };
+    ['posXVal', 'posYVal', 'posZVal', 'rotXVal', 'rotYVal', 'rotZVal'].forEach(id => {
         document.getElementById(id).textContent = '0.00';
     });
     applyTransform();
@@ -383,17 +402,17 @@ function applyTransform() {
     mesh.position.set(
         alignmentPosition.x + manualPosition.x,
         alignmentPosition.y + manualPosition.y,
-        0
+        alignmentPosition.z + manualPosition.z
     );
 
     const alignmentQuat = new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(alignmentRotation.x, alignmentRotation.y, 0)
+        new THREE.Euler(alignmentRotation.x, alignmentRotation.y, alignmentRotation.z)
     );
     const manualQuat = new THREE.Quaternion().setFromEuler(
         new THREE.Euler(
             THREE.MathUtils.degToRad(manualRotation.x),
             THREE.MathUtils.degToRad(manualRotation.y),
-            0
+            THREE.MathUtils.degToRad(manualRotation.z)
         )
     );
     mesh.quaternion.copy(alignmentQuat).multiply(manualQuat);
