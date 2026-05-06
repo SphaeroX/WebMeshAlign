@@ -80,18 +80,10 @@
 
                 <div class="step-size-control">
                     <label>Positions-Schritt:
-                        <select id="posStep">
-                            <option value="1.0">1.0</option>
-                            <option value="0.1">0.1</option>
-                            <option value="0.01" selected>0.01</option>
-                        </select>
+                        <input type="number" id="posStep" value="0.01" min="0.001" max="10" step="0.01" style="width:60px;">
                     </label>
                     <label style="margin-left:15px;">Rotations-Schritt:
-                        <select id="rotStep">
-                            <option value="1.0">1.0</option>
-                            <option value="0.1">0.1</option>
-                            <option value="0.04" selected>0.04</option>
-                        </select>
+                        <input type="number" id="rotStep" value="0.04" min="0.01" max="180" step="0.01" style="width:60px;">°
                     </label>
                 </div>
 
