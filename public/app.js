@@ -1,23 +1,21 @@
 let scene, camera, renderer, controls, mesh;
-let raycaster, mouse, points = { x: [], y: [], z: [] };
+let raycaster, mouse, points = { x: [], y: [] };
 let currentMode = null;
-let pointMeshes = { x: [], y: [], z: [] };
+let pointMeshes = { x: [], y: [] };
 let axesHelper;
 let gridHelperXY, gridHelperXZ, gridHelperYZ;
-let manualPosition = { x: 0, y: 0, z: 0 };
-let manualRotation = { x: 0, y: 0, z: 0 };
-let alignmentRotation = { x: 0, y: 0, z: 0 };
-let alignmentPosition = { x: 0, y: 0, z: 0 };
-let fittedAxes = { x: null, y: null, z: null };
+let manualPosition = { x: 0, y: 0 };
+let manualRotation = { x: 0, y: 0 };
+let alignmentRotation = { x: 0, y: 0 };
+let alignmentPosition = { x: 0, y: 0 };
+let fittedAxes = { x: null, y: null };
 let material = new THREE.MeshPhongMaterial({ color: 0x00aaff, specular: 0x111111, shininess: 30 });
 
 const statusEl = document.getElementById('status');
 const selectXBtn = document.getElementById('selectXBtn');
 const selectYBtn = document.getElementById('selectYBtn');
-const selectZBtn = document.getElementById('selectZBtn');
 const doneXBtn = document.getElementById('doneXBtn');
 const doneYBtn = document.getElementById('doneYBtn');
-const doneZBtn = document.getElementById('doneZBtn');
 const alignBtn = document.getElementById('alignBtn');
 const resetBtn = document.getElementById('resetBtn');
 const exportBtn = document.getElementById('exportBtn');
@@ -69,10 +67,8 @@ function setupEvents() {
     fileInput.addEventListener('change', loadMesh);
     selectXBtn.addEventListener('click', () => setMode('x'));
     selectYBtn.addEventListener('click', () => setMode('y'));
-    selectZBtn.addEventListener('click', () => setMode('z'));
     doneXBtn.addEventListener('click', () => finishAxis('x'));
     doneYBtn.addEventListener('click', () => finishAxis('y'));
-    doneZBtn.addEventListener('click', () => finishAxis('z'));
     alignBtn.addEventListener('click', alignMesh);
     resetBtn.addEventListener('click', resetSelection);
     exportBtn.addEventListener('click', exportMesh);
@@ -104,11 +100,9 @@ function setMode(mode) {
     statusEl.textContent = `Klicke auf das Mesh um Punkte für ${mode.toUpperCase()}-Achse zu wählen (mind. 3)`;
     selectXBtn.style.background = mode === 'x' ? '#ff4444' : '#4a9eff';
     selectYBtn.style.background = mode === 'y' ? '#44ff44' : '#4a9eff';
-    selectZBtn.style.background = mode === 'z' ? '#4444ff' : '#4a9eff';
-    
+
     doneXBtn.style.display = mode === 'x' ? 'block' : 'none';
     doneYBtn.style.display = mode === 'y' ? 'block' : 'none';
-    doneZBtn.style.display = mode === 'z' ? 'block' : 'none';
 }
 
 function finishAxis(axis) {
@@ -116,26 +110,23 @@ function finishAxis(axis) {
         statusEl.textContent = `Mindestens 3 Punkte für ${axis.toUpperCase()}-Achse benötigt!`;
         return;
     }
-    
+
     const plane = fitPlane(points[axis]);
     if (!plane) {
         statusEl.textContent = 'Fehler beim Berechnen der Fläche';
         return;
     }
-    
+
     fittedAxes[axis] = plane.normal;
     currentMode = null;
-    
-    const color = axis === 'x' ? '#ff4444' : axis === 'y' ? '#44ff44' : '#4444ff';
+
     statusEl.textContent = `${axis.toUpperCase()}-Achse definiert (Flächennormale: ${plane.normal.x.toFixed(2)}, ${plane.normal.y.toFixed(2)}, ${plane.normal.z.toFixed(2)})`;
-    
+
     selectXBtn.style.background = '#4a9eff';
     selectYBtn.style.background = '#4a9eff';
-    selectZBtn.style.background = '#4a9eff';
     doneXBtn.style.display = 'none';
     doneYBtn.style.display = 'none';
-    doneZBtn.style.display = 'none';
-    
+
     alignBtn.disabled = !(fittedAxes.x && fittedAxes.y);
 }
 
@@ -335,9 +326,9 @@ function addPoint(axis, point) {
 }
 
 function updatePointDisplay() {
-    ['x', 'y', 'z'].forEach(axis => {
+    ['x', 'y'].forEach(axis => {
         const el = document.getElementById(axis + 'Points');
-        el.innerHTML = points[axis].map((p, i) => 
+        el.innerHTML = points[axis].map((p, i) =>
             `<div class="point-item axis-${axis}">P${i+1}: (${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)})</div>`
         ).join('') + (points[axis].length >= 3 ? '<div style="color:#0f0;font-size:11px;">✓ Bereit für "Fläche fertig"</div>' : '');
     });
@@ -358,10 +349,8 @@ function alignMesh() {
     const euler = new THREE.Euler().setFromRotationMatrix(invRotation);
     alignmentRotation.x = euler.x;
     alignmentRotation.y = euler.y;
-    alignmentRotation.z = euler.z;
     alignmentPosition.x = 0;
     alignmentPosition.y = 0;
-    alignmentPosition.z = 0;
 
     mesh.material = new THREE.MeshPhongMaterial({ color: 0x00aaff, specular: 0x111111, shininess: 30 });
     if (!scene.children.includes(mesh)) scene.add(mesh);
@@ -372,18 +361,17 @@ function alignMesh() {
 
     pointMeshes.x.forEach(m => scene.remove(m));
     pointMeshes.y.forEach(m => scene.remove(m));
-    pointMeshes.z.forEach(m => scene.remove(m));
-    points = { x: [], y: [], z: [] };
-    pointMeshes = { x: [], y: [], z: [] };
+    points = { x: [], y: [] };
+    pointMeshes = { x: [], y: [] };
     updatePointDisplay();
 
     resetTransform();
 }
 
 function resetTransform() {
-    manualPosition = { x: 0, y: 0, z: 0 };
-    manualRotation = { x: 0, y: 0, z: 0 };
-    ['posXVal', 'posYVal', 'posZVal', 'rotXVal', 'rotYVal', 'rotZVal'].forEach(id => {
+    manualPosition = { x: 0, y: 0 };
+    manualRotation = { x: 0, y: 0 };
+    ['posXVal', 'posYVal', 'rotXVal', 'rotYVal'].forEach(id => {
         document.getElementById(id).textContent = '0.00';
     });
     applyTransform();
@@ -395,17 +383,17 @@ function applyTransform() {
     mesh.position.set(
         alignmentPosition.x + manualPosition.x,
         alignmentPosition.y + manualPosition.y,
-        alignmentPosition.z + manualPosition.z
+        0
     );
 
     const alignmentQuat = new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(alignmentRotation.x, alignmentRotation.y, alignmentRotation.z)
+        new THREE.Euler(alignmentRotation.x, alignmentRotation.y, 0)
     );
     const manualQuat = new THREE.Quaternion().setFromEuler(
         new THREE.Euler(
             THREE.MathUtils.degToRad(manualRotation.x),
             THREE.MathUtils.degToRad(manualRotation.y),
-            THREE.MathUtils.degToRad(manualRotation.z)
+            0
         )
     );
     mesh.quaternion.copy(alignmentQuat).multiply(manualQuat);
@@ -413,29 +401,24 @@ function applyTransform() {
 
 function resetSelection() {
     currentMode = null;
-    points = { x: [], y: [], z: [] };
+    points = { x: [], y: [] };
     pointMeshes.x.forEach(m => scene.remove(m));
     pointMeshes.y.forEach(m => scene.remove(m));
-    pointMeshes.z.forEach(m => scene.remove(m));
-    pointMeshes = { x: [], y: [], z: [] };
-    fittedAxes = { x: null, y: null, z: null };
+    pointMeshes = { x: [], y: [] };
+    fittedAxes = { x: null, y: null };
     updatePointDisplay();
     alignBtn.disabled = true;
     selectXBtn.style.background = '#4a9eff';
     selectYBtn.style.background = '#4a9eff';
-    selectZBtn.style.background = '#4a9eff';
     doneXBtn.style.display = 'none';
     doneYBtn.style.display = 'none';
-    doneZBtn.style.display = 'none';
     document.getElementById('transformSection').style.display = 'none';
     statusEl.textContent = 'Auswahl zurückgesetzt. Wähle neue Punkte.';
 
     alignmentRotation.x = 0;
     alignmentRotation.y = 0;
-    alignmentRotation.z = 0;
     alignmentPosition.x = 0;
     alignmentPosition.y = 0;
-    alignmentPosition.z = 0;
     resetTransform();
 }
 
