@@ -142,6 +142,7 @@ function finishAxis(axis) {
     const zAxis = new THREE.Vector3(0, 0, 1);
     const quaternion = new THREE.Quaternion().setFromUnitVectors(zAxis, plane.normal);
     planeMesh.quaternion.copy(quaternion);
+    planeMesh.raycast = () => {}; // disable picking
     scene.add(planeMesh);
     axisPlaneMeshes[axis] = planeMesh;
 
