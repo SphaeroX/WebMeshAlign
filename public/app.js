@@ -3,6 +3,7 @@ let raycaster, mouse, points = { x: [], y: [], z: [] };
 let currentMode = null;
 let pointMeshes = { x: [], y: [], z: [] };
 let axesHelper;
+let gridHelperXY, gridHelperXZ, gridHelperYZ;
 let manualPosition = { x: 0, y: 0, z: 0 };
 let manualRotation = { x: 0, y: 0, z: 0 };
 let fittedAxes = { x: null, y: null, z: null };
@@ -47,8 +48,7 @@ function init() {
     dirLight.position.set(10, 20, 10);
     scene.add(dirLight);
     
-    axesHelper = new THREE.AxesHelper(3);
-    scene.add(axesHelper);
+    updateAxesAndGrids(5);
     
     window.addEventListener('resize', onResize);
     renderer.domElement.addEventListener('click', onMeshClick);
@@ -231,6 +231,10 @@ function loadMesh(event) {
             centerMesh(mesh);
             scene.add(mesh);
             
+            const box = new THREE.Box3().setFromObject(mesh);
+            const size = box.getSize(new THREE.Vector3()).length();
+            updateAxesAndGrids(size);
+            
             resetSelection();
             resetTransform();
             document.getElementById('axisSelection').style.display = 'block';
@@ -270,6 +274,31 @@ function centerMesh(m) {
     const geometry = m.geometry;
     geometry.center();
     m.position.set(0, 0, 0);
+}
+
+function updateAxesAndGrids(size) {
+    if (axesHelper) scene.remove(axesHelper);
+    if (gridHelperXY) scene.remove(gridHelperXY);
+    if (gridHelperXZ) scene.remove(gridHelperXZ);
+    if (gridHelperYZ) scene.remove(gridHelperYZ);
+    
+    const axisSize = Math.max(size * 2, 50);
+    const gridSize = Math.max(size * 2, 50);
+    const divisions = 50;
+    
+    axesHelper = new THREE.AxesHelper(axisSize);
+    scene.add(axesHelper);
+    
+    gridHelperXZ = new THREE.GridHelper(gridSize, divisions, 0x444444, 0x222222);
+    scene.add(gridHelperXZ);
+    
+    gridHelperXY = new THREE.GridHelper(gridSize, divisions, 0x444444, 0x222222);
+    gridHelperXY.rotation.x = Math.PI / 2;
+    scene.add(gridHelperXY);
+    
+    gridHelperYZ = new THREE.GridHelper(gridSize, divisions, 0x444444, 0x222222);
+    gridHelperYZ.rotation.z = -Math.PI / 2;
+    scene.add(gridHelperYZ);
 }
 
 function onMeshClick(event) {
