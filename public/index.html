@@ -27,6 +27,13 @@
         .transform-control label { display: flex; align-items: center; gap: 10px; font-size: 13px; }
         .transform-control input[type="range"] { flex: 1; }
         .transform-control span { min-width: 40px; text-align: right; font-size: 12px; color: #4a9eff; }
+        .step-btn { width: 30px; padding: 5px; margin: 0 5px; background: #4a9eff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold; }
+        .step-btn:hover { background: #3a8eef; }
+        .step-size-control { margin: 10px 0; font-size: 13px; }
+        .step-size-control label { margin-right: 10px; }
+        .axis-x { color: #ff4444; font-weight: bold; }
+        .axis-y { color: #44ff44; font-weight: bold; }
+        .axis-z { color: #4444ff; font-weight: bold; }
         h4 { margin: 10px 0 5px 0; color: #aaa; font-size: 14px; }
         #uploadSection { border: 2px dashed #555; padding: 20px; text-align: center; border-radius: 8px; }
     </style>
@@ -70,27 +77,62 @@
 
             <div class="section" id="transformSection" style="display:none;">
                 <h3>4. Manuelles Transformieren</h3>
-                
+
+                <div class="step-size-control">
+                    <label>Positions-Schritt:
+                        <select id="posStep">
+                            <option value="1.0">1.0</option>
+                            <option value="0.1">0.1</option>
+                            <option value="0.01" selected>0.01</option>
+                        </select>
+                    </label>
+                    <label style="margin-left:15px;">Rotations-Schritt:
+                        <select id="rotStep">
+                            <option value="1.0">1.0</option>
+                            <option value="0.1">0.1</option>
+                            <option value="0.04" selected>0.04</option>
+                        </select>
+                    </label>
+                </div>
+
                 <h4>Position</h4>
                 <div class="transform-control">
-                    <label>X: <input type="range" id="posX" min="-5" max="5" step="0.01" value="0"><span id="posXVal">0</span></label>
+                    <label class="axis-x">X: </label>
+                    <button class="step-btn" data-axis="posX" data-dir="-1">-</button>
+                    <span id="posXVal">0</span>
+                    <button class="step-btn" data-axis="posX" data-dir="1">+</button>
                 </div>
                 <div class="transform-control">
-                    <label>Y: <input type="range" id="posY" min="-5" max="5" step="0.01" value="0"><span id="posYVal">0</span></label>
+                    <label class="axis-y">Y: </label>
+                    <button class="step-btn" data-axis="posY" data-dir="-1">-</button>
+                    <span id="posYVal">0</span>
+                    <button class="step-btn" data-axis="posY" data-dir="1">+</button>
                 </div>
                 <div class="transform-control">
-                    <label>Z: <input type="range" id="posZ" min="-5" max="5" step="0.01" value="0"><span id="posZVal">0</span></label>
+                    <label class="axis-z">Z: </label>
+                    <button class="step-btn" data-axis="posZ" data-dir="-1">-</button>
+                    <span id="posZVal">0</span>
+                    <button class="step-btn" data-axis="posZ" data-dir="1">+</button>
                 </div>
 
                 <h4 style="margin-top:15px;">Rotation (Grad)</h4>
                 <div class="transform-control">
-                    <label>X: <input type="range" id="rotX" min="-180" max="180" step="0.04" value="0"><span id="rotXVal">0</span></label>
+                    <label class="axis-x">X: </label>
+                    <button class="step-btn" data-axis="rotX" data-dir="-1">-</button>
+                    <span id="rotXVal">0</span>
+                    <button class="step-btn" data-axis="rotX" data-dir="1">+</button>
                 </div>
                 <div class="transform-control">
-                    <label>Y: <input type="range" id="rotY" min="-180" max="180" step="0.04" value="0"><span id="rotYVal">0</span></label>
+                    <label class="axis-y">Y: </label>
+                    <button class="step-btn" data-axis="rotY" data-dir="-1">-</button>
+                    <span id="rotYVal">0</span>
+                    <button class="step-btn" data-axis="rotY" data-dir="1">+</button>
                 </div>
                 <div class="transform-control">
-                    <label>Z: <input type="range" id="rotZ" min="-180" max="180" step="0.04" value="0"><span id="rotZVal">0</span></label>
+                    <label class="axis-z">Z: </label>
+                    <button class="step-btn" data-axis="rotZ" data-dir="-1">-</button>
+                    <span id="rotZVal">0</span>
+                    <button class="step-btn" data-axis="rotZ" data-dir="1">+</button>
                 </div>
 
                 <button id="resetTransformBtn" style="margin-top:10px;">Transformation zurücksetzen</button>

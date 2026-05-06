@@ -76,27 +76,26 @@ function setupEvents() {
     alignBtn.addEventListener('click', alignMesh);
     resetBtn.addEventListener('click', resetSelection);
     exportBtn.addEventListener('click', exportMesh);
-    
-    ['posX', 'posY', 'posZ'].forEach(id => {
-        const slider = document.getElementById(id);
-        const valSpan = document.getElementById(id + 'Val');
-        slider.addEventListener('input', (e) => {
-            valSpan.textContent = e.target.value;
-            manualPosition[id.slice(3).toLowerCase()] = parseFloat(e.target.value);
+
+    document.querySelectorAll('.step-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const axis = btn.dataset.axis;
+            const dir = parseInt(btn.dataset.dir);
+            const isPos = axis.startsWith('pos');
+            const step = parseFloat(document.getElementById(isPos ? 'posStep' : 'rotStep').value);
+            const key = axis.slice(3).toLowerCase();
+
+            if (isPos) {
+                manualPosition[key] += dir * step;
+                document.getElementById(axis + 'Val').textContent = manualPosition[key].toFixed(2);
+            } else {
+                manualRotation[key] += dir * step;
+                document.getElementById(axis + 'Val').textContent = manualRotation[key].toFixed(2);
+            }
             applyTransform();
         });
     });
-    
-    ['rotX', 'rotY', 'rotZ'].forEach(id => {
-        const slider = document.getElementById(id);
-        const valSpan = document.getElementById(id + 'Val');
-        slider.addEventListener('input', (e) => {
-            valSpan.textContent = e.target.value;
-            manualRotation[id.slice(3).toLowerCase()] = parseFloat(e.target.value);
-            applyTransform();
-        });
-    });
-    
+
     document.getElementById('resetTransformBtn').addEventListener('click', resetTransform);
 }
 
@@ -384,13 +383,8 @@ function alignMesh() {
 function resetTransform() {
     manualPosition = { x: 0, y: 0, z: 0 };
     manualRotation = { x: 0, y: 0, z: 0 };
-    ['posX', 'posY', 'posZ'].forEach(id => {
-        document.getElementById(id).value = 0;
-        document.getElementById(id + 'Val').textContent = '0';
-    });
-    ['rotX', 'rotY', 'rotZ'].forEach(id => {
-        document.getElementById(id).value = 0;
-        document.getElementById(id + 'Val').textContent = '0';
+    ['posXVal', 'posYVal', 'posZVal', 'rotXVal', 'rotYVal', 'rotZVal'].forEach(id => {
+        document.getElementById(id).textContent = '0.00';
     });
     applyTransform();
 }
