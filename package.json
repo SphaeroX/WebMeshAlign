@@ -1,0 +1,16 @@
+{
+  "name": "webmesh-align",
+  "version": "1.0.0",
+  "description": "Web application for 3D mesh alignment",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["3d", "mesh", "alignment", "three.js"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

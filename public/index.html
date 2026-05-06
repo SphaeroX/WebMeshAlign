@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mesh Alignment Tool</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #1a1a1a; color: #fff; overflow: hidden; }
+        #container { display: flex; height: 100vh; }
+        #sidebar { width: 320px; background: #2a2a2a; padding: 20px; overflow-y: auto; }
+        #viewer { flex: 1; position: relative; }
+        canvas { display: block; }
+        .section { margin-bottom: 20px; }
+        .section h3 { margin-bottom: 10px; color: #4a9eff; }
+        button, input[type="file"] { width: 100%; padding: 10px; margin: 5px 0; background: #4a9eff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #3a8eef; }
+        button:disabled { background: #555; cursor: not-allowed; }
+        .point-list { margin: 10px 0; }
+        .point-item { background: #333; padding: 8px; margin: 5px 0; border-radius: 4px; font-size: 12px; }
+        .axis-x { color: #ff4444; }
+        .axis-y { color: #44ff44; }
+        .axis-z { color: #4444ff; }
+        #status { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 10px 20px; border-radius: 4px; z-index: 100; }
+        .info { font-size: 12px; color: #aaa; margin-top: 5px; }
+        .transform-control { margin: 8px 0; }
+        .transform-control label { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+        .transform-control input[type="range"] { flex: 1; }
+        .transform-control span { min-width: 40px; text-align: right; font-size: 12px; color: #4a9eff; }
+        h4 { margin: 10px 0 5px 0; color: #aaa; font-size: 14px; }
+        #uploadSection { border: 2px dashed #555; padding: 20px; text-align: center; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="sidebar">
+            <h2>Mesh Alignment</h2>
+            
+            <div class="section" id="uploadSection">
+                <h3>1. Mesh hochladen</h3>
+                <input type="file" id="fileInput" accept=".obj,.stl,.ply">
+                <div class="info">Unterstützt: OBJ, STL, PLY</div>
+            </div>
+
+            <div class="section" id="axisSelection" style="display:none;">
+                <h3>2. Achsen definieren</h3>
+                <div class="info">Klicke auf das Mesh um Punkte auf einer Fläche zu wählen (mind. 3)</div>
+                
+                <button id="selectXBtn">X-Achse Fläche wählen (3+ Punkte)</button>
+                <div id="xPoints" class="point-list"></div>
+                <button id="doneXBtn" style="display:none; background:#ff4444;">Fläche fertig</button>
+                
+                <button id="selectYBtn">Y-Achse Fläche wählen (3+ Punkte)</button>
+                <div id="yPoints" class="point-list"></div>
+                <button id="doneYBtn" style="display:none; background:#44ff44;">Fläche fertig</button>
+                
+                <button id="selectZBtn">Z-Achse Fläche wählen (Optional)</button>
+                <div id="zPoints" class="point-list"></div>
+                <button id="doneZBtn" style="display:none; background:#4444ff;">Fläche fertig</button>
+                
+                <button id="alignBtn" disabled>Mesh ausrichten</button>
+                <button id="resetBtn">Zurücksetzen</button>
+            </div>
+
+            <div class="section" id="exportSection" style="display:none;">
+                <h3>3. Export</h3>
+                <button id="exportBtn">Ausgerichtetes Mesh exportieren</button>
+                <div class="info">Das Mesh ist nun im Koordinatensystem ausgerichtet</div>
+            </div>
+
+            <div class="section" id="transformSection" style="display:none;">
+                <h3>4. Manuelles Transformieren</h3>
+                
+                <h4>Position</h4>
+                <div class="transform-control">
+                    <label>X: <input type="range" id="posX" min="-5" max="5" step="0.1" value="0"><span id="posXVal">0</span></label>
+                </div>
+                <div class="transform-control">
+                    <label>Y: <input type="range" id="posY" min="-5" max="5" step="0.1" value="0"><span id="posYVal">0</span></label>
+                </div>
+                <div class="transform-control">
+                    <label>Z: <input type="range" id="posZ" min="-5" max="5" step="0.1" value="0"><span id="posZVal">0</span></label>
+                </div>
+
+                <h4 style="margin-top:15px;">Rotation (Grad)</h4>
+                <div class="transform-control">
+                    <label>X: <input type="range" id="rotX" min="-180" max="180" step="1" value="0"><span id="rotXVal">0</span></label>
+                </div>
+                <div class="transform-control">
+                    <label>Y: <input type="range" id="rotY" min="-180" max="180" step="1" value="0"><span id="rotYVal">0</span></label>
+                </div>
+                <div class="transform-control">
+                    <label>Z: <input type="range" id="rotZ" min="-180" max="180" step="1" value="0"><span id="rotZVal">0</span></label>
+                </div>
+
+                <button id="resetTransformBtn" style="margin-top:10px;">Transformation zurücksetzen</button>
+            </div>
+        </div>
+        
+        <div id="viewer">
+            <div id="status">Mesh-Datei hochladen um zu beginnen</div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
