@@ -2,6 +2,7 @@ let scene, camera, renderer, controls, mesh;
 let raycaster, mouse, points = { x: [], y: [] };
 let currentMode = null;
 let pointMeshes = { x: [], y: [] };
+let axisPlaneMeshes = { x: null, y: null };
 let axesHelper;
 let gridHelperXY, gridHelperXZ, gridHelperYZ;
 let manualPosition = { x: 0, y: 0, z: 0 };
@@ -119,6 +120,30 @@ function finishAxis(axis) {
 
     fittedAxes[axis] = plane.normal;
     currentMode = null;
+
+    // Remove previous plane mesh if exists
+    if (axisPlaneMeshes[axis]) {
+        scene.remove(axisPlaneMeshes[axis]);
+        axisPlaneMeshes[axis] = null;
+    }
+
+    // Create plane visualization
+    const planeColor = axis === 'x' ? 0xff4444 : 0x44ff44; // red for X, green for Y
+    // Compute average distance from centroid to points for radius
+    let avgDist = 0;
+    points[axis].forEach(p => avgDist += p.distanceTo(plane.centroid));
+    avgDist /= points[axis].length;
+    const radius = Math.max(avgDist, 0.5);
+    const planeGeom = new THREE.CircleGeometry(radius, 32);
+    const planeMaterial = new THREE.MeshBasicMaterial({ color: planeColor, side: THREE.DoubleSide, transparent: true, opacity: 0.5 });
+    const planeMesh = new THREE.Mesh(planeGeom, planeMaterial);
+    planeMesh.position.copy(plane.centroid);
+    // Orient the plane to match normal (circle default normal is Z, rotate to plane.normal)
+    const zAxis = new THREE.Vector3(0, 0, 1);
+    const quaternion = new THREE.Quaternion().setFromUnitVectors(zAxis, plane.normal);
+    planeMesh.quaternion.copy(quaternion);
+    scene.add(planeMesh);
+    axisPlaneMeshes[axis] = planeMesh;
 
     statusEl.textContent = `${axis.toUpperCase()}-Achse definiert (Flächennormale: ${plane.normal.x.toFixed(2)}, ${plane.normal.y.toFixed(2)}, ${plane.normal.z.toFixed(2)})`;
 
@@ -378,6 +403,10 @@ function alignMesh() {
     document.getElementById('transformSection').style.display = 'block';
     statusEl.textContent = 'Mesh ausgerichtet! Du kannst es nun exportieren oder transformieren.';
 
+    // Remove plane visualizations
+    if (axisPlaneMeshes.x) { scene.remove(axisPlaneMeshes.x); axisPlaneMeshes.x = null; }
+    if (axisPlaneMeshes.y) { scene.remove(axisPlaneMeshes.y); axisPlaneMeshes.y = null; }
+
     pointMeshes.x.forEach(m => scene.remove(m));
     pointMeshes.y.forEach(m => scene.remove(m));
     points = { x: [], y: [] };
@@ -433,6 +462,10 @@ function resetSelection() {
     doneYBtn.style.display = 'none';
     document.getElementById('transformSection').style.display = 'none';
     statusEl.textContent = 'Auswahl zurückgesetzt. Wähle neue Punkte.';
+
+    // Remove plane visualizations
+    if (axisPlaneMeshes.x) { scene.remove(axisPlaneMeshes.x); axisPlaneMeshes.x = null; }
+    if (axisPlaneMeshes.y) { scene.remove(axisPlaneMeshes.y); axisPlaneMeshes.y = null; }
 
     alignmentRotation.x = 0;
     alignmentRotation.y = 0;
