@@ -267,9 +267,9 @@ function loadPLY(text) {
 }
 
 function centerMesh(m) {
-    const box = new THREE.Box3().setFromObject(m);
-    const center = box.getCenter(new THREE.Vector3());
-    m.position.sub(center);
+    const geometry = m.geometry;
+    geometry.center();
+    m.position.set(0, 0, 0);
 }
 
 function onMeshClick(event) {
