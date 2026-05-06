@@ -397,14 +397,27 @@ function exportMesh() {
     matrix.makeRotationFromEuler(mesh.rotation);
     matrix.setPosition(mesh.position);
     positionAttr.applyMatrix4(matrix);
-    
+
     const positions = positionAttr.array;
-    
+    const indices = geometry.index;
+
     let obj = '# Exported aligned mesh\n';
+
     for (let i = 0; i < positions.length; i += 3) {
         obj += `v ${positions[i].toFixed(6)} ${positions[i+1].toFixed(6)} ${positions[i+2].toFixed(6)}\n`;
     }
-    
+
+    if (indices) {
+        const indexArray = indices.array;
+        for (let i = 0; i < indexArray.length; i += 3) {
+            obj += `f ${indexArray[i]+1} ${indexArray[i+1]+1} ${indexArray[i+2]+1}\n`;
+        }
+    } else {
+        for (let i = 1; i <= positions.length / 3; i += 3) {
+            obj += `f ${i} ${i+1} ${i+2}\n`;
+        }
+    }
+
     const blob = new Blob([obj], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -412,7 +425,7 @@ function exportMesh() {
     a.download = 'aligned_mesh.obj';
     a.click();
     URL.revokeObjectURL(url);
-    
+
     statusEl.textContent = 'Mesh exportiert als aligned_mesh.obj';
 }
 
