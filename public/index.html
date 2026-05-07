@@ -32,6 +32,12 @@
         .axis-y { color: #44ff44; font-weight: bold; }
         .axis-z { color: #4444ff; font-weight: bold; }
         h4 { margin: 10px 0 5px 0; color: #aaa; font-size: 14px; }
+        .axisAssignBtn { width: auto; padding: 8px 15px; margin: 3px; display: inline-block; }
+        .defined-axis { background: #333; padding: 10px; margin: 5px 0; border-radius: 4px; border-left: 4px solid; }
+        .defined-axis.axis-x { border-color: #ff4444; }
+        .defined-axis.axis-y { border-color: #44ff44; }
+        .defined-axis.axis-z { border-color: #4444ff; }
+        #axisAssign { text-align: center; }
         #uploadSection { border: 2px dashed #555; padding: 20px; text-align: center; border-radius: 8px; }
     </style>
 </head>
@@ -47,16 +53,21 @@
             </div>
 
             <div class="section" id="axisSelection" style="display:none;">
-                <h3>2. Achsen definieren</h3>
-                <div class="info">Klicke auf das Mesh um Punkte auf einer Fläche zu wählen (mind. 3)</div>
+                <h3>2. Flächen definieren</h3>
+                <div class="info">Klicke auf das Mesh um Punkte für eine Fläche zu wählen (mind. 3)</div>
                 
-                <button id="selectXBtn">X-Achse Fläche wählen (3+ Punkte)</button>
-                <div id="xPoints" class="point-list"></div>
-                <button id="doneXBtn" style="display:none; background:#ff4444;">Fläche fertig</button>
+                <button id="selectSurfaceBtn">Fläche wählen (3+ Punkte)</button>
+                <div id="pointList" class="point-list"></div>
+                <button id="doneSurfaceBtn" style="display:none;">Fläche fertig</button>
                 
-                <button id="selectYBtn">Y-Achse Fläche wählen (3+ Punkte)</button>
-                <div id="yPoints" class="point-list"></div>
-                <button id="doneYBtn" style="display:none; background:#44ff44;">Fläche fertig</button>
+                <div id="axisAssign" style="display:none; margin-top:10px;">
+                    <div class="info">Auf welche Achse soll die Fläche gelegt werden?</div>
+                    <button class="axisAssignBtn" data-axis="x" style="background:#ff4444;">X-Achse</button>
+                    <button class="axisAssignBtn" data-axis="y" style="background:#44ff44;">Y-Achse</button>
+                    <button class="axisAssignBtn" data-axis="z" style="background:#4444ff;">Z-Achse</button>
+                </div>
+
+                <div id="definedAxes" style="margin-top:15px;"></div>
 
                 <button id="alignBtn" disabled>Mesh ausrichten</button>
                 <button id="resetBtn">Zurücksetzen</button>

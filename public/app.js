@@ -1,26 +1,25 @@
 let scene, camera, renderer, controls, mesh;
-let raycaster, mouse, points = { x: [], y: [] };
-let currentMode = null;
-let pointMeshes = { x: [], y: [] };
-let axisPlaneMeshes = { x: null, y: null };
+let raycaster, mouse;
+let isSelecting = false;
+let tempPoints = [];
+let tempPointMeshes = [];
+let definedAxes = [];
 let axesHelper;
 let gridHelperXY, gridHelperXZ, gridHelperYZ;
 let manualPosition = { x: 0, y: 0, z: 0 };
 let manualRotation = { x: 0, y: 0, z: 0 };
 let alignmentRotation = { x: 0, y: 0, z: 0 };
 let alignmentPosition = { x: 0, y: 0, z: 0 };
-let fittedAxes = { x: null, y: null };
 let material = new THREE.MeshPhongMaterial({ color: 0x00aaff, specular: 0x111111, shininess: 30 });
 
 const statusEl = document.getElementById('status');
-const selectXBtn = document.getElementById('selectXBtn');
-const selectYBtn = document.getElementById('selectYBtn');
-const doneXBtn = document.getElementById('doneXBtn');
-const doneYBtn = document.getElementById('doneYBtn');
+const selectSurfaceBtn = document.getElementById('selectSurfaceBtn');
+const doneSurfaceBtn = document.getElementById('doneSurfaceBtn');
 const alignBtn = document.getElementById('alignBtn');
 const resetBtn = document.getElementById('resetBtn');
 const exportBtn = document.getElementById('exportBtn');
 const fileInput = document.getElementById('fileInput');
+const axisAssignDiv = document.getElementById('axisAssign');
 
 init();
 setupEvents();
@@ -66,13 +65,15 @@ function onResize() {
 
 function setupEvents() {
     fileInput.addEventListener('change', loadMesh);
-    selectXBtn.addEventListener('click', () => setMode('x'));
-    selectYBtn.addEventListener('click', () => setMode('y'));
-    doneXBtn.addEventListener('click', () => finishAxis('x'));
-    doneYBtn.addEventListener('click', () => finishAxis('y'));
+    selectSurfaceBtn.addEventListener('click', startSurfaceSelection);
+    doneSurfaceBtn.addEventListener('click', finishSurface);
     alignBtn.addEventListener('click', alignMesh);
     resetBtn.addEventListener('click', resetSelection);
     exportBtn.addEventListener('click', exportMesh);
+
+    document.querySelectorAll('.axisAssignBtn').forEach(btn => {
+        btn.addEventListener('click', () => assignAxis(btn.dataset.axis));
+    });
 
     document.querySelectorAll('.step-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -96,64 +97,79 @@ function setupEvents() {
     document.getElementById('resetTransformBtn').addEventListener('click', resetTransform);
 }
 
-function setMode(mode) {
-    currentMode = mode;
-    statusEl.textContent = `Klicke auf das Mesh um Punkte für ${mode.toUpperCase()}-Achse zu wählen (mind. 3)`;
-    selectXBtn.style.background = mode === 'x' ? '#ff4444' : '#4a9eff';
-    selectYBtn.style.background = mode === 'y' ? '#44ff44' : '#4a9eff';
-
-    doneXBtn.style.display = mode === 'x' ? 'block' : 'none';
-    doneYBtn.style.display = mode === 'y' ? 'block' : 'none';
+function startSurfaceSelection() {
+    isSelecting = true;
+    tempPoints = [];
+    tempPointMeshes.forEach(m => scene.remove(m));
+    tempPointMeshes = [];
+    updatePointDisplay();
+    statusEl.textContent = 'Klicke auf das Mesh um Punkte für eine Fläche zu wählen (mind. 3)';
+    selectSurfaceBtn.style.background = '#ff9900';
+    doneSurfaceBtn.style.display = 'none';
+    axisAssignDiv.style.display = 'none';
 }
 
-function finishAxis(axis) {
-    if (points[axis].length < 3) {
-        statusEl.textContent = `Mindestens 3 Punkte für ${axis.toUpperCase()}-Achse benötigt!`;
+function finishSurface() {
+    if (tempPoints.length < 3) {
+        statusEl.textContent = 'Mindestens 3 Punkte benötigt!';
         return;
     }
 
-    const plane = fitPlane(points[axis]);
+    const plane = fitPlane(tempPoints);
     if (!plane) {
         statusEl.textContent = 'Fehler beim Berechnen der Fläche';
         return;
     }
 
-    fittedAxes[axis] = plane.normal;
-    currentMode = null;
+    isSelecting = false;
+    selectSurfaceBtn.style.background = '#4a9eff';
+    doneSurfaceBtn.style.display = 'none';
+    axisAssignDiv.style.display = 'block';
+    statusEl.textContent = `Fläche fertig (${tempPoints.length} Punkte). Wähle eine Achse zu der die Fläche ausgerichtet werden soll.`;
+}
 
-    // Remove previous plane mesh if exists
-    if (axisPlaneMeshes[axis]) {
-        scene.remove(axisPlaneMeshes[axis]);
-        axisPlaneMeshes[axis] = null;
-    }
+function assignAxis(axis) {
+    const plane = fitPlane(tempPoints);
+    if (!plane) return;
 
-    // Create plane visualization
-    const planeColor = axis === 'x' ? 0xff4444 : 0x44ff44; // red for X, green for Y
-    // Compute average distance from centroid to points for radius
+    const colors = { x: 0xff4444, y: 0x44ff44, z: 0x4444ff };
+    const axisNames = { x: 'X', y: 'Y', z: 'Z' };
+
     let avgDist = 0;
-    points[axis].forEach(p => avgDist += p.distanceTo(plane.centroid));
-    avgDist /= points[axis].length;
+    tempPoints.forEach(p => avgDist += p.distanceTo(plane.centroid));
+    avgDist /= tempPoints.length;
     const radius = Math.max(avgDist, 0.5);
+
     const planeGeom = new THREE.CircleGeometry(radius, 32);
-    const planeMaterial = new THREE.MeshBasicMaterial({ color: planeColor, side: THREE.DoubleSide, transparent: true, opacity: 0.5 });
+    const planeMaterial = new THREE.MeshBasicMaterial({ color: colors[axis], side: THREE.DoubleSide, transparent: true, opacity: 0.5 });
     const planeMesh = new THREE.Mesh(planeGeom, planeMaterial);
     planeMesh.position.copy(plane.centroid);
-    // Orient the plane to match normal (circle default normal is Z, rotate to plane.normal)
     const zAxis = new THREE.Vector3(0, 0, 1);
     const quaternion = new THREE.Quaternion().setFromUnitVectors(zAxis, plane.normal);
     planeMesh.quaternion.copy(quaternion);
-    planeMesh.raycast = () => {}; // disable picking
-    scene.add(planeMesh);
-    axisPlaneMeshes[axis] = planeMesh;
+    planeMesh.raycast = () => {};
+    mesh.add(planeMesh);
 
-    statusEl.textContent = `${axis.toUpperCase()}-Achse definiert (Flächennormale: ${plane.normal.x.toFixed(2)}, ${plane.normal.y.toFixed(2)}, ${plane.normal.z.toFixed(2)})`;
+    definedAxes.push({
+        axis: axis,
+        points: [...tempPoints],
+        normal: plane.normal,
+        centroid: plane.centroid,
+        planeMesh: planeMesh
+    });
 
-    selectXBtn.style.background = '#4a9eff';
-    selectYBtn.style.background = '#4a9eff';
-    doneXBtn.style.display = 'none';
-    doneYBtn.style.display = 'none';
+    tempPoints = [];
+    tempPointMeshes.forEach(m => scene.remove(m));
+    tempPointMeshes = [];
+    axisAssignDiv.style.display = 'none';
+    selectSurfaceBtn.style.background = '#4a9eff';
 
-    alignBtn.disabled = !(fittedAxes.x && fittedAxes.y);
+    updatePointDisplay();
+    updateDefinedAxesDisplay();
+
+    statusEl.textContent = `Fläche der ${axisNames[axis]}-Achse zugeordnet (Normale: ${plane.normal.x.toFixed(2)}, ${plane.normal.y.toFixed(2)}, ${plane.normal.z.toFixed(2)})`;
+
+    alignBtn.disabled = definedAxes.length < 1;
 }
 
 function fitPlane(pts) {
@@ -259,7 +275,7 @@ function loadMesh(event) {
             document.getElementById('axisSelection').style.display = 'block';
             document.getElementById('exportSection').style.display = 'none';
             document.getElementById('transformSection').style.display = 'block';
-            statusEl.textContent = 'Mesh geladen. Wähle Achsen-Punkte (mind. 3 pro Achse).';
+            statusEl.textContent = 'Mesh geladen. Klicke auf "Fläche wählen" um Punkte für eine Fläche zu definieren.';
         } catch (err) {
             statusEl.textContent = 'Fehler beim Laden: ' + err.message;
         }
@@ -338,64 +354,132 @@ function updateAxesAndGrids(size) {
 }
 
 function onMeshClick(event) {
-    if (!currentMode || !mesh) return;
-    
+    if (!isSelecting || !mesh) return;
+
     const rect = renderer.domElement.getBoundingClientRect();
     mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    
+
     raycaster.setFromCamera(mouse, camera);
     const intersects = raycaster.intersectObject(mesh);
-    
+
     if (intersects.length > 0) {
         const point = intersects[0].point.clone();
-        addPoint(currentMode, point);
+        addPoint(point);
     }
 }
 
-function addPoint(axis, point) {
-    points[axis].push(point);
-    
-    const color = axis === 'x' ? 0xff0000 : axis === 'y' ? 0x00ff00 : 0x0000ff;
+function addPoint(point) {
+    tempPoints.push(point);
+
     const sphere = new THREE.Mesh(
         new THREE.SphereGeometry(0.05, 16, 16),
-        new THREE.MeshBasicMaterial({ color })
+        new THREE.MeshBasicMaterial({ color: 0xff9900 })
     );
     sphere.position.copy(point);
     scene.add(sphere);
-    pointMeshes[axis].push(sphere);
-    
+    tempPointMeshes.push(sphere);
+
     updatePointDisplay();
-    
-    statusEl.textContent = `${axis.toUpperCase()}-Achse: ${points[axis].length} Punkte gewählt (mind. 3, dann "Fläche fertig" klicken)`;
+
+    statusEl.textContent = `${tempPoints.length} Punkte gewählt (mind. 3, dann "Fläche fertig" klicken)`;
+
+    if (tempPoints.length >= 3) {
+        doneSurfaceBtn.style.display = 'block';
+        doneSurfaceBtn.style.background = '#ff9900';
+    }
 }
 
 function updatePointDisplay() {
-    ['x', 'y'].forEach(axis => {
-        const el = document.getElementById(axis + 'Points');
-        el.innerHTML = points[axis].map((p, i) =>
-            `<div class="point-item axis-${axis}">P${i+1}: (${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)})</div>`
-        ).join('') + (points[axis].length >= 3 ? '<div style="color:#0f0;font-size:11px;">✓ Bereit für "Fläche fertig"</div>' : '');
-    });
+    const el = document.getElementById('pointList');
+    el.innerHTML = tempPoints.map((p, i) =>
+        `<div class="point-item" style="color:#ff9900;">P${i+1}: (${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)})</div>`
+    ).join('') + (tempPoints.length >= 3 ? '<div style="color:#0f0;font-size:11px;">✓ Bereit für "Fläche fertig"</div>' : '');
+}
+
+function updateDefinedAxesDisplay() {
+    const el = document.getElementById('definedAxes');
+    const axisNames = { x: 'X', y: 'Y', z: 'Z' };
+    const axisColors = { x: '#ff4444', y: '#44ff44', z: '#4444ff' };
+
+    if (definedAxes.length === 0) {
+        el.innerHTML = '';
+        return;
+    }
+
+    el.innerHTML = '<h4 style="margin:10px 0 5px 0; color:#aaa;">Definierte Achsen:</h4>' +
+        definedAxes.map((item, idx) => `
+            <div class="defined-axis axis-${item.axis}">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong style="color:${axisColors[item.axis]}">${axisNames[item.axis]}-Achse</strong>
+                    <button onclick="removeAxis(${idx})" style="width:auto; padding:3px 10px; background:#f44; font-size:11px;">Entfernen</button>
+                </div>
+                <div style="font-size:11px; margin-top:3px;">${item.points.length} Punkte | Normale: (${item.normal.x.toFixed(2)}, ${item.normal.y.toFixed(2)}, ${item.normal.z.toFixed(2)})</div>
+            </div>
+        `).join('');
 }
 
 function alignMesh() {
-    if (!fittedAxes.x || !fittedAxes.y) return;
+    if (definedAxes.length < 1) return;
 
-    const xDir = fittedAxes.x.clone().normalize();
-    const yDir = fittedAxes.y.clone().normalize();
+    const xAxis = definedAxes.find(a => a.axis === 'x');
+    const yAxis = definedAxes.find(a => a.axis === 'y');
+    const zAxis = definedAxes.find(a => a.axis === 'z');
 
-    const zDir = new THREE.Vector3().crossVectors(xDir, yDir).normalize();
-    const yCorrected = new THREE.Vector3().crossVectors(zDir, xDir).normalize();
+    let xDir, yDir, zDir;
 
-    const rotationMatrix = new THREE.Matrix4().makeBasis(xDir, yCorrected, zDir);
+    if (xAxis && yAxis) {
+        xDir = xAxis.normal.clone().normalize();
+        yDir = yAxis.normal.clone().normalize();
+        zDir = new THREE.Vector3().crossVectors(xDir, yDir).normalize();
+        yDir = new THREE.Vector3().crossVectors(zDir, xDir).normalize();
+    } else if (xAxis && zAxis) {
+        xDir = xAxis.normal.clone().normalize();
+        zDir = zAxis.normal.clone().normalize();
+        yDir = new THREE.Vector3().crossVectors(zDir, xDir).normalize();
+    } else if (yAxis && zAxis) {
+        yDir = yAxis.normal.clone().normalize();
+        zDir = zAxis.normal.clone().normalize();
+        xDir = new THREE.Vector3().crossVectors(yDir, zDir).normalize();
+    } else if (xAxis) {
+        xDir = xAxis.normal.clone().normalize();
+        const up = Math.abs(xDir.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1);
+        yDir = new THREE.Vector3().crossVectors(xDir, up).normalize();
+        zDir = new THREE.Vector3().crossVectors(xDir, yDir).normalize();
+    } else if (yAxis) {
+        yDir = yAxis.normal.clone().normalize();
+        const forward = new THREE.Vector3(0, 0, 1);
+        xDir = new THREE.Vector3().crossVectors(yDir, forward).normalize();
+        zDir = new THREE.Vector3().crossVectors(xDir, yDir).normalize();
+    } else if (zAxis) {
+        zDir = zAxis.normal.clone().normalize();
+        const right = new THREE.Vector3(1, 0, 0);
+        xDir = new THREE.Vector3().crossVectors(zDir, right).normalize();
+        yDir = new THREE.Vector3().crossVectors(zDir, xDir).normalize();
+    }
+
+    const rotationMatrix = new THREE.Matrix4().makeBasis(xDir, yDir, zDir);
     const invRotation = new THREE.Matrix4().copy(rotationMatrix).invert();
 
     const euler = new THREE.Euler().setFromRotationMatrix(invRotation);
     alignmentRotation.x = euler.x;
     alignmentRotation.y = euler.y;
-    alignmentPosition.x = 0;
-    alignmentPosition.y = 0;
+    alignmentRotation.z = euler.z;
+
+    // Calculate position offset to keep the surface at the same place
+    if (definedAxes.length > 0) {
+        const referenceAxis = definedAxes[0];
+        const centroid = referenceAxis.centroid;
+        const alignmentQuat = new THREE.Quaternion().setFromEuler(euler);
+        const transformedCentroid = centroid.clone().applyQuaternion(alignmentQuat);
+        alignmentPosition.x = centroid.x - transformedCentroid.x;
+        alignmentPosition.y = centroid.y - transformedCentroid.y;
+        alignmentPosition.z = centroid.z - transformedCentroid.z;
+    } else {
+        alignmentPosition.x = 0;
+        alignmentPosition.y = 0;
+        alignmentPosition.z = 0;
+    }
 
     mesh.material = new THREE.MeshPhongMaterial({ color: 0x00aaff, specular: 0x111111, shininess: 30 });
     if (!scene.children.includes(mesh)) scene.add(mesh);
@@ -404,18 +488,18 @@ function alignMesh() {
     document.getElementById('transformSection').style.display = 'block';
     statusEl.textContent = 'Mesh ausgerichtet! Du kannst es nun exportieren oder transformieren.';
 
-    // Remove plane visualizations
-    if (axisPlaneMeshes.x) { scene.remove(axisPlaneMeshes.x); axisPlaneMeshes.x = null; }
-    if (axisPlaneMeshes.y) { scene.remove(axisPlaneMeshes.y); axisPlaneMeshes.y = null; }
-
-    pointMeshes.x.forEach(m => scene.remove(m));
-    pointMeshes.y.forEach(m => scene.remove(m));
-    points = { x: [], y: [] };
-    pointMeshes = { x: [], y: [] };
-    updatePointDisplay();
-
     resetTransform();
 }
+
+window.removeAxis = function(idx) {
+    const item = definedAxes[idx];
+    if (item && item.planeMesh) {
+        mesh.remove(item.planeMesh);
+    }
+    definedAxes.splice(idx, 1);
+    updateDefinedAxesDisplay();
+    alignBtn.disabled = definedAxes.length < 2;
+};
 
 function resetTransform() {
     manualPosition = { x: 0, y: 0, z: 0 };
@@ -449,29 +533,32 @@ function applyTransform() {
 }
 
 function resetSelection() {
-    currentMode = null;
-    points = { x: [], y: [] };
-    pointMeshes.x.forEach(m => scene.remove(m));
-    pointMeshes.y.forEach(m => scene.remove(m));
-    pointMeshes = { x: [], y: [] };
-    fittedAxes = { x: null, y: null };
+    isSelecting = false;
+    tempPoints = [];
+    tempPointMeshes.forEach(m => scene.remove(m));
+    tempPointMeshes = [];
+
+    definedAxes.forEach(item => {
+        if (item.planeMesh) mesh.remove(item.planeMesh);
+    });
+    definedAxes = [];
+
     updatePointDisplay();
+    updateDefinedAxesDisplay();
+
     alignBtn.disabled = true;
-    selectXBtn.style.background = '#4a9eff';
-    selectYBtn.style.background = '#4a9eff';
-    doneXBtn.style.display = 'none';
-    doneYBtn.style.display = 'none';
+    selectSurfaceBtn.style.background = '#4a9eff';
+    doneSurfaceBtn.style.display = 'none';
+    axisAssignDiv.style.display = 'none';
     document.getElementById('transformSection').style.display = 'none';
     statusEl.textContent = 'Auswahl zurückgesetzt. Wähle neue Punkte.';
 
-    // Remove plane visualizations
-    if (axisPlaneMeshes.x) { scene.remove(axisPlaneMeshes.x); axisPlaneMeshes.x = null; }
-    if (axisPlaneMeshes.y) { scene.remove(axisPlaneMeshes.y); axisPlaneMeshes.y = null; }
-
     alignmentRotation.x = 0;
     alignmentRotation.y = 0;
+    alignmentRotation.z = 0;
     alignmentPosition.x = 0;
     alignmentPosition.y = 0;
+    alignmentPosition.z = 0;
     resetTransform();
 }
 
