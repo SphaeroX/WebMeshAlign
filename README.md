@@ -36,27 +36,24 @@ Open browser and navigate to: `http://localhost:3000`
 
 ## Deployment
 
-### Deploy to Heroku
+### GitHub Pages (Live Demo)
+
+Das Projekt ist auf GitHub Pages unter der folgenden Adresse verfügbar:
+[https://sphaerox.github.io/WebMeshAlign/](https://sphaerox.github.io/WebMeshAlign/)
+
+### Local Development
+
+1. Install dependencies:
 ```bash
-heroku create
-git init
-git add .
-git commit -m "Initial commit"
-git push heroku main
+npm install
 ```
 
-### Deploy to Render
-1. Connect your GitHub repository
-2. Set build command: `npm install`
-3. Set start command: `npm start`
-
-### Deploy to Vercel
+2. Start the local server:
 ```bash
-vercel --prod
+npm start
 ```
 
-### Environment Variables
-- `PORT` - Server port (default: 3000)
+3. Open browser and navigate to: `http://localhost:3000`
 
 ## License
 
