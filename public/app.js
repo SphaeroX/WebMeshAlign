@@ -487,11 +487,11 @@ function updateDefinedAxesDisplay() {
         return;
     }
 
-    el.innerHTML = '<h4 style="margin:10px 0 5px 0; color:#aaa;">Definierte Achsen:</h4>' +
+    el.innerHTML = '<h4 style="margin:10px 0 5px 0; color:#aaa;">Definierte Achsen (zum Bearbeiten anklicken):</h4>' +
         definedAxes.map((item, idx) => `
             <div class="defined-axis axis-${item.axis}">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <strong style="color:${axisColors[item.axis]}">${axisNames[item.axis]}-Achse</strong>
+                    <strong style="color:${axisColors[item.axis]}; cursor:pointer; text-decoration:underline;" onclick="editAxis(${idx})" title="Klicken zum Bearbeiten">${axisNames[item.axis]}-Achse bearbeiten</strong>
                     <button onclick="removeAxis(${idx})" style="width:auto; padding:3px 10px; background:#f44; font-size:11px;">Entfernen</button>
                 </div>
                 <div style="font-size:11px; margin-top:3px;">${item.points.length} Punkte | Normale: (${item.normal.x.toFixed(2)}, ${item.normal.y.toFixed(2)}, ${item.normal.z.toFixed(2)})</div>
@@ -581,8 +581,59 @@ window.removeAxis = function(idx) {
     alignBtn.disabled = definedAxes.length < 2;
 };
 
-// Make removePoint available globally for onclick handlers
+// Make removePoint and editAxis available globally for onclick handlers
 window.removePoint = removePoint;
+window.editAxis = editAxis;
+
+function editAxis(idx) {
+    const item = definedAxes[idx];
+    if (!item) return;
+
+    // Remove plane mesh from mesh
+    if (item.planeMesh) {
+        mesh.remove(item.planeMesh);
+    }
+
+    // Restore points to tempPoints
+    tempPoints = [...item.points];
+
+    // Recreate point meshes
+    tempPointMeshes = [];
+    tempPointLabels = [];
+    tempPoints.forEach((point, i) => {
+        const sphere = new THREE.Mesh(
+            new THREE.SphereGeometry(0.05, 16, 16),
+            new THREE.MeshBasicMaterial({ color: 0xff9900 })
+        );
+        sphere.position.copy(point);
+        scene.add(sphere);
+        tempPointMeshes.push(sphere);
+
+        // Recreate label
+        const label = createNumberLabel(i + 1, point);
+        tempPointLabels.push(label);
+    });
+
+    // Remove axis from definedAxes
+    definedAxes.splice(idx, 1);
+
+    // Enter selection mode
+    isSelecting = true;
+    selectSurfaceBtn.style.background = '#ff9900';
+    doneSurfaceBtn.style.display = tempPoints.length >= 3 ? 'block' : 'none';
+    if (tempPoints.length >= 3) {
+        doneSurfaceBtn.style.background = '#ff9900';
+    }
+    axisAssignDiv.style.display = 'none';
+
+    // Update displays
+    updatePointDisplay();
+    updateDefinedAxesDisplay();
+
+    alignBtn.disabled = definedAxes.length < 1;
+
+    statusEl.textContent = `Achse bearbeiten: ${tempPoints.length} Punkte geladen. Klicke auf das Mesh um weitere Punkte hinzuzufügen oder "Fläche fertig" um fortzufahren.`;
+}
 
 function resetTransform() {
     manualPosition = { x: 0, y: 0, z: 0 };
