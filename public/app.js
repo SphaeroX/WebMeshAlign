@@ -565,6 +565,13 @@ function alignMesh() {
         alignmentPosition.z = 0;
     }
 
+    // NEW: Position mesh on ground (y=0) using bounding box
+    const quat = new THREE.Quaternion().setFromEuler(euler);
+    const tempGeom = mesh.geometry.clone();
+    tempGeom.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(quat));
+    tempGeom.computeBoundingBox();
+    alignmentPosition.y += -tempGeom.boundingBox.min.y;
+
     mesh.material = new THREE.MeshPhongMaterial({ color: 0x00aaff, specular: 0x111111, shininess: 30 });
     if (!scene.children.includes(mesh)) scene.add(mesh);
 
