@@ -95,6 +95,10 @@ function setupEvents() {
         });
     });
 
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.addEventListener('click', () => setCameraView(btn.dataset.view));
+    });
+
     document.getElementById('resetTransformBtn').addEventListener('click', resetTransform);
 }
 
@@ -754,4 +758,42 @@ function animate() {
     requestAnimationFrame(animate);
     controls.update();
     renderer.render(scene, camera);
+}
+
+function setCameraView(view) {
+    if (!mesh) return;
+
+    const box = new THREE.Box3().setFromObject(mesh);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z);
+    const distance = maxDim * 1.5;
+
+    switch(view) {
+        case 'front':
+            camera.position.set(center.x, center.y, center.z + distance);
+            break;
+        case 'back':
+            camera.position.set(center.x, center.y, center.z - distance);
+            break;
+        case 'right':
+            camera.position.set(center.x + distance, center.y, center.z);
+            break;
+        case 'left':
+            camera.position.set(center.x - distance, center.y, center.z);
+            break;
+        case 'top':
+            camera.position.set(center.x, center.y + distance, center.z);
+            break;
+        case 'bottom':
+            camera.position.set(center.x, center.y - distance, center.z);
+            break;
+    }
+
+    camera.lookAt(center);
+    controls.target.copy(center);
+    controls.update();
+
+    document.querySelectorAll('.cam-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelector(`.cam-btn[data-view="${view}"]`).classList.add('active');
 }

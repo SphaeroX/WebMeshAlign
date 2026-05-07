@@ -38,6 +38,10 @@
         .defined-axis.axis-y { border-color: #44ff44; }
         .defined-axis.axis-z { border-color: #4444ff; }
         #axisAssign { text-align: center; }
+        #cameraViews { position: absolute; top: 10px; right: 10px; z-index: 100; display: flex; flex-direction: column; gap: 5px; }
+        .cam-btn { width: auto; padding: 6px 12px; margin: 0; background: rgba(74, 158, 255, 0.8); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; transition: background 0.2s; }
+        .cam-btn:hover { background: rgba(58, 142, 239, 0.9); }
+        .cam-btn.active { background: rgba(255, 153, 0, 0.9); }
         #uploadSection { border: 2px dashed #555; padding: 20px; text-align: center; border-radius: 8px; }
     </style>
 </head>
@@ -138,6 +142,14 @@
         
         <div id="viewer">
             <div id="status">Mesh-Datei hochladen um zu beginnen</div>
+            <div id="cameraViews">
+                <button class="cam-btn" data-view="front" title="Vorderansicht">Front</button>
+                <button class="cam-btn" data-view="back" title="Rückansicht">Back</button>
+                <button class="cam-btn" data-view="right" title="Rechtsansicht">Right</button>
+                <button class="cam-btn" data-view="left" title="Linksansicht">Left</button>
+                <button class="cam-btn" data-view="top" title="Draufsicht">Top</button>
+                <button class="cam-btn" data-view="bottom" title="Bodenansicht">Bottom</button>
+            </div>
         </div>
     </div>
 
