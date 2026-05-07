@@ -511,8 +511,12 @@ function alignMesh() {
     if (xAxis && yAxis) {
         xDir = xAxis.normal.clone().normalize();
         yDir = yAxis.normal.clone().normalize();
+        // Y-Achse hat Priorität: X orthogonal zu Y machen
+        const xProj = xDir.clone().sub(yDir.clone().multiplyScalar(xDir.dot(yDir))).normalize();
+        if (xProj.lengthSq() > 0.001) {
+            xDir = xProj;
+        }
         zDir = new THREE.Vector3().crossVectors(xDir, yDir).normalize();
-        yDir = new THREE.Vector3().crossVectors(zDir, xDir).normalize();
     } else if (xAxis && zAxis) {
         xDir = xAxis.normal.clone().normalize();
         zDir = zAxis.normal.clone().normalize();
