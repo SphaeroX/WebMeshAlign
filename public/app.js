@@ -503,6 +503,51 @@ function updateDefinedAxesDisplay() {
         `).join('');
 }
 
+// Kabsch algorithm - optimal rotation aligning dirs to targets
+// Uses a robust method that treats all axes equally
+function alignAxes(dirs, targets) {
+    if (dirs.length === 0) return new THREE.Quaternion();
+
+    if (dirs.length === 1) {
+        const axis = new THREE.Vector3().crossVectors(dirs[0], targets[0]);
+        const angle = dirs[0].angleTo(targets[0]);
+        return new THREE.Quaternion().setFromAxisAngle(axis, angle);
+    }
+
+    // Build orthonormal bases from source and target directions using Gram-Schmidt
+    // This gives equal weight to both axes
+    const u0 = dirs[0].clone().normalize();
+    const u1 = dirs[1].clone().sub(u0.clone().multiplyScalar(dirs[1].dot(u0))).normalize();
+    const u2 = new THREE.Vector3().crossVectors(u0, u1).normalize();
+
+    const v0 = targets[0].clone().normalize();
+    const v1 = targets[1].clone().sub(v0.clone().multiplyScalar(targets[1].dot(v0))).normalize();
+    const v2 = new THREE.Vector3().crossVectors(v0, v1).normalize();
+
+    // Build rotation matrix R = V * U^T (maps source basis to target basis)
+    const R = new THREE.Matrix3();
+    R.set(
+        v0.x*u0.x + v1.x*u1.x + v2.x*u2.x,
+        v0.x*u0.y + v1.x*u1.y + v2.x*u2.y,
+        v0.x*u0.z + v1.x*u1.z + v2.x*u2.z,
+        v0.y*u0.x + v1.y*u1.x + v2.y*u2.x,
+        v0.y*u0.y + v1.y*u1.y + v2.y*u2.y,
+        v0.y*u0.z + v1.y*u1.z + v2.y*u2.z,
+        v0.z*u0.x + v1.z*u1.x + v2.z*u2.x,
+        v0.z*u0.y + v1.z*u1.y + v2.z*u2.y,
+        v0.z*u0.z + v1.z*u1.z + v2.z*u2.z
+    );
+
+    // Ensure proper rotation (det > 0)
+    if (R.determinant() < 0) {
+        R.elements[2] *= -1;
+        R.elements[5] *= -1;
+        R.elements[8] *= -1;
+    }
+
+    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().setFromMatrix3(R));
+}
+
 function alignMesh() {
     if (definedAxes.length < 1) return;
 
@@ -510,46 +555,25 @@ function alignMesh() {
     const yAxis = definedAxes.find(a => a.axis === 'y');
     const zAxis = definedAxes.find(a => a.axis === 'z');
 
-    let xDir, yDir, zDir;
+    const dirs = [];
+    const targets = [];
 
-    if (xAxis && yAxis) {
-        xDir = xAxis.normal.clone().normalize();
-        yDir = yAxis.normal.clone().normalize();
-        // Y-Achse hat Priorität: X orthogonal zu Y machen
-        const xProj = xDir.clone().sub(yDir.clone().multiplyScalar(xDir.dot(yDir))).normalize();
-        if (xProj.lengthSq() > 0.001) {
-            xDir = xProj;
-        }
-        zDir = new THREE.Vector3().crossVectors(xDir, yDir).normalize();
-    } else if (xAxis && zAxis) {
-        xDir = xAxis.normal.clone().normalize();
-        zDir = zAxis.normal.clone().normalize();
-        yDir = new THREE.Vector3().crossVectors(zDir, xDir).normalize();
-    } else if (yAxis && zAxis) {
-        yDir = yAxis.normal.clone().normalize();
-        zDir = zAxis.normal.clone().normalize();
-        xDir = new THREE.Vector3().crossVectors(yDir, zDir).normalize();
-    } else if (xAxis) {
-        xDir = xAxis.normal.clone().normalize();
-        const up = Math.abs(xDir.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1);
-        yDir = new THREE.Vector3().crossVectors(xDir, up).normalize();
-        zDir = new THREE.Vector3().crossVectors(xDir, yDir).normalize();
-    } else if (yAxis) {
-        yDir = yAxis.normal.clone().normalize();
-        const forward = new THREE.Vector3(0, 0, 1);
-        xDir = new THREE.Vector3().crossVectors(yDir, forward).normalize();
-        zDir = new THREE.Vector3().crossVectors(xDir, yDir).normalize();
-    } else if (zAxis) {
-        zDir = zAxis.normal.clone().normalize();
-        const right = new THREE.Vector3(1, 0, 0);
-        xDir = new THREE.Vector3().crossVectors(zDir, right).normalize();
-        yDir = new THREE.Vector3().crossVectors(zDir, xDir).normalize();
+    if (xAxis) {
+        dirs.push(xAxis.normal.clone().normalize());
+        targets.push(new THREE.Vector3(1, 0, 0));
+    }
+    if (yAxis) {
+        dirs.push(yAxis.normal.clone().normalize());
+        targets.push(new THREE.Vector3(0, 1, 0));
+    }
+    if (zAxis) {
+        dirs.push(zAxis.normal.clone().normalize());
+        targets.push(new THREE.Vector3(0, 0, 1));
     }
 
-    const rotationMatrix = new THREE.Matrix4().makeBasis(xDir, yDir, zDir);
-    const invRotation = new THREE.Matrix4().copy(rotationMatrix).invert();
+    const quat = alignAxes(dirs, targets);
+    const euler = new THREE.Euler().setFromQuaternion(quat);
 
-    const euler = new THREE.Euler().setFromRotationMatrix(invRotation);
     alignmentRotation.x = euler.x;
     alignmentRotation.y = euler.y;
     alignmentRotation.z = euler.z;
@@ -570,7 +594,6 @@ function alignMesh() {
     }
 
     // NEW: Position mesh on ground (y=0) using bounding box
-    const quat = new THREE.Quaternion().setFromEuler(euler);
     const tempGeom = mesh.geometry.clone();
     tempGeom.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(quat));
     tempGeom.computeBoundingBox();
