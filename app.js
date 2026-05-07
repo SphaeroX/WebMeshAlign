@@ -108,7 +108,7 @@ function startSurfaceSelection() {
     tempPointMeshes.forEach(m => scene.remove(m));
     tempPointMeshes = [];
     updatePointDisplay();
-    statusEl.textContent = 'Klicke auf das Mesh um Punkte für eine Fläche zu wählen (mind. 3)';
+    statusEl.textContent = 'Click on the mesh to select points for a surface (min. 3)';
     selectSurfaceBtn.style.background = '#ff9900';
     doneSurfaceBtn.style.display = 'none';
     axisAssignDiv.style.display = 'none';
@@ -116,13 +116,13 @@ function startSurfaceSelection() {
 
 function finishSurface() {
     if (tempPoints.length < 3) {
-        statusEl.textContent = 'Mindestens 3 Punkte benötigt!';
+        statusEl.textContent = 'Minimum 3 points required!';
         return;
     }
 
     const plane = fitPlane(tempPoints);
     if (!plane) {
-        statusEl.textContent = 'Fehler beim Berechnen der Fläche';
+        statusEl.textContent = 'Error calculating surface';
         return;
     }
 
@@ -130,7 +130,7 @@ function finishSurface() {
     selectSurfaceBtn.style.background = '#4a9eff';
     doneSurfaceBtn.style.display = 'none';
     axisAssignDiv.style.display = 'block';
-    statusEl.textContent = `Fläche fertig (${tempPoints.length} Punkte). Wähle eine Achse zu der die Fläche ausgerichtet werden soll.`;
+    statusEl.textContent = `Surface finished (${tempPoints.length} points). Choose an axis to align this surface to.`;
 }
 
 function assignAxis(axis) {
@@ -174,7 +174,7 @@ function assignAxis(axis) {
     updatePointDisplay();
     updateDefinedAxesDisplay();
 
-    statusEl.textContent = `Fläche der ${axisNames[axis]}-Achse zugeordnet (Normale: ${plane.normal.x.toFixed(2)}, ${plane.normal.y.toFixed(2)}, ${plane.normal.z.toFixed(2)})`;
+    statusEl.textContent = `Surface assigned to ${axisNames[axis]}-Axis (Normal: ${plane.normal.x.toFixed(2)}, ${plane.normal.y.toFixed(2)}, ${plane.normal.z.toFixed(2)})`;
 
     alignBtn.disabled = definedAxes.length < 1;
 }
@@ -262,7 +262,7 @@ function loadMesh(event) {
             }
             
             if (!geometry || !geometry.attributes.position) {
-                statusEl.textContent = 'Fehler: Keine Geometrie gefunden';
+                statusEl.textContent = 'Error: No geometry found';
                 return;
             }
             
@@ -282,9 +282,9 @@ function loadMesh(event) {
             document.getElementById('axisSelection').style.display = 'block';
             document.getElementById('exportSection').style.display = 'none';
             document.getElementById('transformSection').style.display = 'block';
-            statusEl.textContent = 'Mesh geladen. Klicke auf "Fläche wählen" um Punkte für eine Fläche zu definieren.';
+            statusEl.textContent = 'Mesh loaded. Click "Select Surface" to define points for a surface.';
         } catch (err) {
-            statusEl.textContent = 'Fehler beim Laden: ' + err.message;
+            statusEl.textContent = 'Error loading: ' + err.message;
         }
     };
     
@@ -393,7 +393,7 @@ function addPoint(point) {
 
     updatePointDisplay();
 
-    statusEl.textContent = `${tempPoints.length} Punkte gewählt (mind. 3, dann "Fläche fertig" klicken)`;
+    statusEl.textContent = `${tempPoints.length} points selected (min. 3, then click "Finish Surface")`;
 
     if (tempPoints.length >= 3) {
         doneSurfaceBtn.style.display = 'block';
@@ -452,7 +452,7 @@ function removePoint(idx) {
 
     // Update status
     const count = tempPoints.length;
-    statusEl.textContent = `${count} Punkte gewählt (mind. 3, dann "Fläche fertig" klicken)`;
+    statusEl.textContent = `${count} points selected (min. 3, then click "Finish Surface")`;
 
     if (count < 3) {
         doneSurfaceBtn.style.display = 'none';
@@ -478,7 +478,7 @@ function updatePointDisplay() {
             <span>P${i+1}: (${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)})</span>
             <button onclick="removePoint(${i})" style="width:auto; padding:2px 8px; background:#f44; font-size:11px; margin-left:5px;">X</button>
         </div>`
-    ).join('') + (tempPoints.length >= 3 ? '<div style="color:#0f0;font-size:11px;">✓ Bereit für "Fläche fertig"</div>' : '');
+    ).join('') + (tempPoints.length >= 3 ? '<div style="color:#0f0;font-size:11px;">✓ Ready for "Finish Surface"</div>' : '');
 }
 
 function updateDefinedAxesDisplay() {
@@ -491,14 +491,14 @@ function updateDefinedAxesDisplay() {
         return;
     }
 
-    el.innerHTML = '<h4 style="margin:10px 0 5px 0; color:#aaa;">Definierte Achsen (zum Bearbeiten anklicken):</h4>' +
+    el.innerHTML = '<h4 style="margin:10px 0 5px 0; color:#aaa;">Defined Axes (click to edit):</h4>' +
         definedAxes.map((item, idx) => `
             <div class="defined-axis axis-${item.axis}">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <strong style="color:${axisColors[item.axis]}; cursor:pointer; text-decoration:underline;" onclick="editAxis(${idx})" title="Klicken zum Bearbeiten">${axisNames[item.axis]}-Achse bearbeiten</strong>
-                    <button onclick="removeAxis(${idx})" style="width:auto; padding:3px 10px; background:#f44; font-size:11px;">Entfernen</button>
+                    <strong style="color:${axisColors[item.axis]}; cursor:pointer; text-decoration:underline;" onclick="editAxis(${idx})" title="Click to edit">${axisNames[item.axis]}-Axis Edit</strong>
+                    <button onclick="removeAxis(${idx})" style="width:auto; padding:3px 10px; background:#f44; font-size:11px;">Remove</button>
                 </div>
-                <div style="font-size:11px; margin-top:3px;">${item.points.length} Punkte | Normale: (${item.normal.x.toFixed(2)}, ${item.normal.y.toFixed(2)}, ${item.normal.z.toFixed(2)})</div>
+                <div style="font-size:11px; margin-top:3px;">${item.points.length} points | Normal: (${item.normal.x.toFixed(2)}, ${item.normal.y.toFixed(2)}, ${item.normal.z.toFixed(2)})</div>
             </div>
         `).join('');
 }
@@ -604,7 +604,7 @@ function alignMesh() {
 
     document.getElementById('exportSection').style.display = 'block';
     document.getElementById('transformSection').style.display = 'block';
-    statusEl.textContent = 'Mesh ausgerichtet! Du kannst es nun exportieren oder transformieren.';
+    statusEl.textContent = 'Mesh aligned! You can now export it or manualy transform it.';
 
     resetTransform();
 }
@@ -670,7 +670,7 @@ function editAxis(idx) {
 
     alignBtn.disabled = definedAxes.length < 1;
 
-    statusEl.textContent = `Achse bearbeiten: ${tempPoints.length} Punkte geladen. Klicke auf das Mesh um weitere Punkte hinzuzufügen oder "Fläche fertig" um fortzufahren.`;
+    statusEl.textContent = `Edit Axis: ${tempPoints.length} points loaded. Click on the mesh to add more points or "Finish Surface" to continue.`;
 }
 
 function resetTransform() {
@@ -725,7 +725,7 @@ function resetSelection() {
     doneSurfaceBtn.style.display = 'none';
     axisAssignDiv.style.display = 'none';
     document.getElementById('transformSection').style.display = 'none';
-    statusEl.textContent = 'Auswahl zurückgesetzt. Wähle neue Punkte.';
+    statusEl.textContent = 'Selection reset. Select new points.';
 
     alignmentRotation.x = 0;
     alignmentRotation.y = 0;
@@ -774,7 +774,7 @@ function exportMesh() {
     a.click();
     URL.revokeObjectURL(url);
 
-    statusEl.textContent = 'Mesh exportiert als aligned_mesh.obj';
+    statusEl.textContent = 'Mesh exported as aligned_mesh.obj';
 }
 
 function animate() {

@@ -51,44 +51,44 @@
             <h2>Mesh Alignment</h2>
             
             <div class="section" id="uploadSection">
-                <h3>1. Mesh hochladen</h3>
+                <h3>1. Upload Mesh</h3>
                 <input type="file" id="fileInput" accept=".obj,.stl,.ply">
-                <div class="info">Unterstützt: OBJ, STL, PLY</div>
+                <div class="info">Supported: OBJ, STL, PLY</div>
             </div>
 
             <div class="section" id="axisSelection" style="display:none;">
-                <h3>2. Flächen definieren</h3>
-                <div class="info">Klicke auf das Mesh um Punkte für eine Fläche zu wählen (mind. 3)</div>
+                <h3>2. Define Surfaces</h3>
+                <div class="info">Click on the mesh to select points for a surface (min. 3)</div>
                 
-                <button id="selectSurfaceBtn">Fläche wählen (3+ Punkte)</button>
+                <button id="selectSurfaceBtn">Select Surface (3+ points)</button>
                 <div id="pointList" class="point-list"></div>
-                <button id="doneSurfaceBtn" style="display:none;">Fläche fertig</button>
+                <button id="doneSurfaceBtn" style="display:none;">Finish Surface</button>
                 
                 <div id="axisAssign" style="display:none; margin-top:10px;">
-                    <div class="info">Auf welche Achse soll die Fläche gelegt werden?</div>
-                    <button class="axisAssignBtn" data-axis="x" style="background:#ff4444;">X-Achse</button>
-                    <button class="axisAssignBtn" data-axis="y" style="background:#44ff44;">Y-Achse</button>
-                    <button class="axisAssignBtn" data-axis="z" style="background:#4444ff;">Z-Achse</button>
+                    <div class="info">Which axis should this surface be aligned to?</div>
+                    <button class="axisAssignBtn" data-axis="x" style="background:#ff4444;">X-Axis</button>
+                    <button class="axisAssignBtn" data-axis="y" style="background:#44ff44;">Y-Axis</button>
+                    <button class="axisAssignBtn" data-axis="z" style="background:#4444ff;">Z-Axis</button>
                 </div>
 
                 <div id="definedAxes" style="margin-top:15px;"></div>
 
-                <button id="alignBtn" disabled>Mesh ausrichten</button>
-                <button id="resetBtn">Zurücksetzen</button>
+                <button id="alignBtn" disabled>Align Mesh</button>
+                <button id="resetBtn">Reset</button>
             </div>
 
             <div class="section" id="exportSection" style="display:none;">
                 <h3>3. Export</h3>
-                <button id="exportBtn">Ausgerichtetes Mesh exportieren</button>
-                <div class="info">Das Mesh ist nun im Koordinatensystem ausgerichtet</div>
+                <button id="exportBtn">Export Aligned Mesh</button>
+                <div class="info">The mesh is now aligned to the coordinate system</div>
             </div>
 
             <div class="section" id="transformSection" style="display:none;">
-                <h3>4. Manuelles Transformieren</h3>
+                <h3>4. Manual Transform</h3>
 
                 <h4>Position</h4>
                 <div class="step-size-control" style="margin-bottom:10px;">
-                    <label>Schritt:
+                    <label>Step:
                         <input type="number" id="posStep" value="0.1" min="0.001" max="10" step="0.01" style="width:60px;">
                     </label>
                 </div>
@@ -111,9 +111,9 @@
                     <button class="step-btn" data-axis="posZ" data-dir="1">+</button>
                 </div>
 
-                <h4 style="margin-top:15px;">Rotation (Grad)</h4>
+                <h4 style="margin-top:15px;">Rotation (Deg)</h4>
                 <div class="step-size-control" style="margin-bottom:10px;">
-                    <label>Schritt:
+                    <label>Step:
                         <input type="number" id="rotStep" value="0.1" min="0.01" max="180" step="0.01" style="width:60px;">°
                     </label>
                 </div>
@@ -136,19 +136,19 @@
                     <button class="step-btn" data-axis="rotZ" data-dir="1">+</button>
                 </div>
 
-                <button id="resetTransformBtn" style="margin-top:10px;">Transformation zurücksetzen</button>
+                <button id="resetTransformBtn" style="margin-top:10px;">Reset Transformation</button>
             </div>
         </div>
         
         <div id="viewer">
-            <div id="status">Mesh-Datei hochladen um zu beginnen</div>
+            <div id="status">Upload a mesh file to begin</div>
             <div id="cameraViews">
-                <button class="cam-btn" data-view="front" title="Vorderansicht">Front</button>
-                <button class="cam-btn" data-view="back" title="Rückansicht">Back</button>
-                <button class="cam-btn" data-view="right" title="Rechtsansicht">Right</button>
-                <button class="cam-btn" data-view="left" title="Linksansicht">Left</button>
-                <button class="cam-btn" data-view="top" title="Draufsicht">Top</button>
-                <button class="cam-btn" data-view="bottom" title="Bodenansicht">Bottom</button>
+                <button class="cam-btn" data-view="front" title="Front View">Front</button>
+                <button class="cam-btn" data-view="back" title="Back View">Back</button>
+                <button class="cam-btn" data-view="right" title="Right View">Right</button>
+                <button class="cam-btn" data-view="left" title="Left View">Left</button>
+                <button class="cam-btn" data-view="top" title="Top View">Top</button>
+                <button class="cam-btn" data-view="bottom" title="Bottom View">Bottom</button>
             </div>
         </div>
     </div>
