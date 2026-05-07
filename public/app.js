@@ -3,6 +3,7 @@ let raycaster, mouse;
 let isSelecting = false;
 let tempPoints = [];
 let tempPointMeshes = [];
+let tempPointLabels = [];
 let definedAxes = [];
 let axesHelper;
 let gridHelperXY, gridHelperXZ, gridHelperYZ;
@@ -161,6 +162,8 @@ function assignAxis(axis) {
     tempPoints = [];
     tempPointMeshes.forEach(m => scene.remove(m));
     tempPointMeshes = [];
+    tempPointLabels.forEach(l => scene.remove(l));
+    tempPointLabels = [];
     axisAssignDiv.style.display = 'none';
     selectSurfaceBtn.style.background = '#4a9eff';
 
@@ -380,6 +383,10 @@ function addPoint(point) {
     scene.add(sphere);
     tempPointMeshes.push(sphere);
 
+    // Add number label
+    const label = createNumberLabel(tempPoints.length, point);
+    tempPointLabels.push(label);
+
     updatePointDisplay();
 
     statusEl.textContent = `${tempPoints.length} Punkte gewählt (mind. 3, dann "Fläche fertig" klicken)`;
@@ -390,10 +397,83 @@ function addPoint(point) {
     }
 }
 
+function createNumberLabel(number, position) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const context = canvas.getContext('2d');
+    context.fillStyle = 'rgba(255, 153, 0, 0.9)';
+    context.beginPath();
+    context.arc(64, 64, 56, 0, 2 * Math.PI);
+    context.fill();
+    context.strokeStyle = '#ffffff';
+    context.lineWidth = 6;
+    context.stroke();
+    context.fillStyle = '#ffffff';
+    context.font = 'bold 72px Arial';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(number.toString(), 64, 64);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    const spriteMaterial = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+    const sprite = new THREE.Sprite(spriteMaterial);
+    sprite.position.copy(position);
+    sprite.position.y += 0.2;
+    sprite.scale.set(0.5, 0.5, 1);
+    scene.add(sprite);
+    return sprite;
+}
+
+function removePoint(idx) {
+    if (idx < 0 || idx >= tempPoints.length) return;
+
+    // Remove point mesh and label from scene
+    if (tempPointMeshes[idx]) {
+        scene.remove(tempPointMeshes[idx]);
+    }
+    if (tempPointLabels[idx]) {
+        scene.remove(tempPointLabels[idx]);
+    }
+
+    // Remove from arrays
+    tempPoints.splice(idx, 1);
+    tempPointMeshes.splice(idx, 1);
+    tempPointLabels.splice(idx, 1);
+
+    // Rebuild labels with correct numbers
+    rebuildPointLabels();
+
+    updatePointDisplay();
+
+    // Update status
+    const count = tempPoints.length;
+    statusEl.textContent = `${count} Punkte gewählt (mind. 3, dann "Fläche fertig" klicken)`;
+
+    if (count < 3) {
+        doneSurfaceBtn.style.display = 'none';
+    }
+}
+
+function rebuildPointLabels() {
+    // Remove all existing labels
+    tempPointLabels.forEach(label => scene.remove(label));
+    tempPointLabels = [];
+
+    // Create new labels with correct numbers
+    tempPoints.forEach((point, idx) => {
+        const label = createNumberLabel(idx + 1, point);
+        tempPointLabels.push(label);
+    });
+}
+
 function updatePointDisplay() {
     const el = document.getElementById('pointList');
     el.innerHTML = tempPoints.map((p, i) =>
-        `<div class="point-item" style="color:#ff9900;">P${i+1}: (${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)})</div>`
+        `<div class="point-item" style="color:#ff9900; display:flex; justify-content:space-between; align-items:center;">
+            <span>P${i+1}: (${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)})</span>
+            <button onclick="removePoint(${i})" style="width:auto; padding:2px 8px; background:#f44; font-size:11px; margin-left:5px;">X</button>
+        </div>`
     ).join('') + (tempPoints.length >= 3 ? '<div style="color:#0f0;font-size:11px;">✓ Bereit für "Fläche fertig"</div>' : '');
 }
 
@@ -501,6 +581,9 @@ window.removeAxis = function(idx) {
     alignBtn.disabled = definedAxes.length < 2;
 };
 
+// Make removePoint available globally for onclick handlers
+window.removePoint = removePoint;
+
 function resetTransform() {
     manualPosition = { x: 0, y: 0, z: 0 };
     manualRotation = { x: 0, y: 0, z: 0 };
@@ -537,6 +620,8 @@ function resetSelection() {
     tempPoints = [];
     tempPointMeshes.forEach(m => scene.remove(m));
     tempPointMeshes = [];
+    tempPointLabels.forEach(l => scene.remove(l));
+    tempPointLabels = [];
 
     definedAxes.forEach(item => {
         if (item.planeMesh) mesh.remove(item.planeMesh);
